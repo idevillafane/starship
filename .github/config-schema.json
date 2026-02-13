@@ -380,7 +380,10 @@
         "read_only_style": "red",
         "truncation_symbol": "",
         "home_symbol": "~",
-        "use_os_path_sep": true
+        "use_os_path_sep": true,
+        "symbol": "",
+        "symbols": {},
+        "project_symbols": {}
       }
     },
     "direnv": {
@@ -2744,6 +2747,24 @@
         "use_os_path_sep": {
           "type": "boolean",
           "default": true
+        },
+        "symbol": {
+          "type": "string",
+          "default": ""
+        },
+        "symbols": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "project_symbols": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
         }
       },
       "additionalProperties": false

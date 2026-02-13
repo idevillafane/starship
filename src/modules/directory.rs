@@ -136,6 +136,10 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
         path_vec
     };
 
+    // Resolve the directory symbol using the 3-layer priority:
+    // 1. project_symbols (file detection), 2. symbols (path prefix match), 3. symbol (default)
+    let symbol = resolve_directory_symbol(context, &dir_string, &config);
+
     let display_format = if path_vec[0].is_empty() && path_vec[1].is_empty() {
         config.format
     } else {
@@ -146,6 +150,10 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
 
     let parsed = StringFormatter::new(display_format).and_then(|formatter| {
         formatter
+            .map_meta(|variable, _| match variable {
+                "symbol" => Some(symbol),
+                _ => None,
+            })
             .map_style(|variable| match variable {
                 "style" => Some(Ok(config.style)),
                 "read_only_style" => Some(Ok(config.read_only_style)),
@@ -196,6 +204,43 @@ fn remove_extended_path_prefix(path: String) -> String {
         return p.to_string();
     }
     path
+}
+
+/// Resolve the directory symbol using a 3-layer priority system:
+/// 1. **Project detection** — if the current directory contains a marker file listed in
+///    `project_symbols`, return its symbol.
+/// 2. **Path prefix match** — match the display path against entries in `symbols`;
+///    the longest matching prefix wins.
+/// 3. **Default** — fall back to `config.symbol`.
+fn resolve_directory_symbol<'a>(
+    context: &'a Context,
+    dir_string: &str,
+    config: &'a DirectoryConfig,
+) -> &'a str {
+    // Layer 1: project detection (highest priority)
+    if !config.project_symbols.is_empty()
+        && let Ok(dir_contents) = context.dir_contents()
+    {
+        for (file, symbol) in &config.project_symbols {
+            if dir_contents.has_file_name(file) {
+                return symbol;
+            }
+        }
+    }
+
+    // Layer 2: path prefix match (longest wins)
+    if !config.symbols.is_empty()
+        && let Some((_, symbol)) = config
+            .symbols
+            .iter()
+            .filter(|(pattern, _)| dir_string.starts_with(pattern.as_str()))
+            .max_by_key(|(pattern, _)| pattern.len())
+    {
+        return symbol;
+    }
+
+    // Layer 3: default
+    config.symbol
 }
 
 fn is_readonly_dir(path: &Path) -> bool {
@@ -1883,6 +1928,214 @@ mod tests {
         let expected = Some(format!(
             "{} ",
             Color::Cyan.bold().paint(format!("~/{name}/starship"))
+        ));
+
+        assert_eq!(expected, actual);
+        tmp_dir.close()
+    }
+
+    #[test]
+    fn directory_with_default_symbol() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+                symbol = "S:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("S:~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_with_path_symbols() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+
+                [directory.symbols]
+                "~" = "H:"
+                "~/workspace" = "W:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("W:~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_symbols_longest_path_match_wins() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/deep/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+
+                [directory.symbols]
+                "~" = "H:"
+                "~/workspace" = "W:"
+                "~/workspace/deep" = "D:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("D:~/workspace/deep/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_with_project_symbol() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let marker = fs::File::create(dir.join("Cargo.toml"))?;
+        marker.sync_all()?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+
+                [directory.project_symbols]
+                "Cargo.toml" = "R:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("R:~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_project_symbol_overrides_path_symbol() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let marker = fs::File::create(dir.join("Cargo.toml"))?;
+        marker.sync_all()?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+
+                [directory.symbols]
+                "~" = "H:"
+                "~/workspace" = "W:"
+
+                [directory.project_symbols]
+                "Cargo.toml" = "R:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("R:~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_symbol_empty_by_default() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_symbols_with_repo_root_format() -> io::Result<()> {
+        let tmp_dir = TempDir::new()?;
+        let repo_dir = tmp_dir.path().join("repo");
+        let dir = repo_dir.join("src");
+        fs::create_dir_all(&dir)?;
+        init_repo(&repo_dir)?;
+
+        let actual = ModuleRenderer::new("directory")
+            .path(dir)
+            .config(toml::toml! {
+                [directory]
+                truncation_length = 0
+                truncate_to_repo = true
+                repo_root_style = "cyan bold"
+                repo_root_format = "[$symbol$repo_root$path]($style) "
+                symbol = "R:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan.bold().paint(convert_path_sep("R:repo/src"))
         ));
 
         assert_eq!(expected, actual);

@@ -31,7 +31,22 @@ symbol = " "
 symbol = " "
 
 [directory]
+format = "[$symbol$path]($style)[$read_only]($read_only_style) "
+symbol = "󰉋 "
 read_only = " 󰌾"
+
+[directory.symbols]
+"~/Documents" = "󰈙 "
+"~/Downloads" = " "
+"~/Music" = " "
+"~/Pictures" = " "
+
+[directory.project_symbols]
+"Cargo.toml" = "󱘗 "
+"go.mod" = " "
+"package.json" = " "
+"pyproject.toml" = " "
+"flake.nix" = " "
 
 [docker_context]
 symbol = " "

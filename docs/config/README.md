@@ -1191,6 +1191,7 @@ it would have been `nixpkgs/pkgs`.
 | `truncation_length`      | `3`                                                                                                                          | The number of parent folders that the current directory should be truncated to.                            |
 | `truncate_to_repo`       | `true`                                                                                                                       | Whether or not to truncate to the root of the git repo that you're currently in.                           |
 | `format`                 | `'[$path]($style)[$read_only]($read_only_style) '`                                                                           | The format for the module.                                                                                 |
+| `symbol`                 | `''`                                                                                                                         | The symbol used before the current directory path.                                                         |
 | `style`                  | `'bold cyan'`                                                                                                                | The style for the module.                                                                                  |
 | `disabled`               | `false`                                                                                                                      | Disables the `directory` module.                                                                           |
 | `read_only`              | `'🔒'`                                                                                                                       | The symbol indicating current directory is read only.                                                      |
@@ -1210,6 +1211,8 @@ it would have been `nixpkgs/pkgs`.
 | `substitutions`             |         | An Array or table of substitutions to be made to the path.                                                                                                             |
 | `fish_style_pwd_dir_length` | `0`     | The number of characters to use when applying fish shell pwd path logic.                                                                                               |
 | `use_logical_path`          | `true`  | If `true` render the logical path sourced from the shell via `PWD` or `--logical-path`. If `false` instead render the physical filesystem path with symlinks resolved. |
+| `symbols`                   | `{}`    | A table that maps path prefixes to symbols. The longest matching prefix wins.                                                                                          |
+| `project_symbols`           | `{}`    | A table that maps marker files in the current directory to symbols.                                                                                                    |
 
 `substitutions` allows you to define arbitrary replacements for literal strings that occur in the path, for example long network
 prefixes or development directories of Java. Note that this will disable the fish style PWD. It takes an array of the following
@@ -1248,14 +1251,21 @@ the components of the path that would normally be truncated are instead displaye
 `/b/t/c/o/rock/and/roll` with `fish_style_pwd_dir_length = 1`--the path components that would normally be removed are displayed with
 a single character. For `fish_style_pwd_dir_length = 2`, it would be `/bu/th/ci/on/rock/and/roll`.
 
+`symbol` is used as a default fallback.
+`symbols` matches against the rendered directory path and picks the longest matching prefix.
+`project_symbols` checks for marker files (for example `Cargo.toml`) in the current directory.
+
+The priority is: `project_symbols` > `symbols` > `symbol`.
+
 </details>
 
 ### Variables
 
-| Variable | Example               | Description                         |
-| -------- | --------------------- | ----------------------------------- |
-| path     | `'D:/Projects'`       | The current directory path          |
-| style\*  | `'black bold dimmed'` | Mirrors the value of option `style` |
+| Variable | Example               | Description                          |
+| -------- | --------------------- | ------------------------------------ |
+| symbol   | `'󰉋 '`                | Mirrors the value of option `symbol` |
+| path     | `'D:/Projects'`       | The current directory path           |
+| style\*  | `'black bold dimmed'` | Mirrors the value of option `style`  |
 
 *: This variable can only be used as a part of a style string
 
@@ -1280,8 +1290,18 @@ Let us consider the path `/path/to/home/git_repo/src/lib`
 # ~/.config/starship.toml
 
 [directory]
+format = '[$symbol$path]($style)[$read_only]($read_only_style) '
+symbol = '󰉋 '
 truncation_length = 8
 truncation_symbol = '…/'
+
+[directory.symbols]
+'~/Downloads' = ' '
+'~/Documents' = '󰈙 '
+
+[directory.project_symbols]
+'Cargo.toml' = '󱘗 '
+'package.json' = ' '
 ```
 
 ## Direnv

@@ -39,6 +39,9 @@ pub struct DirectoryConfig<'a> {
     pub truncation_symbol: &'a str,
     pub home_symbol: &'a str,
     pub use_os_path_sep: bool,
+    pub symbol: &'a str,
+    pub symbols: IndexMap<String, &'a str>,
+    pub project_symbols: IndexMap<String, &'a str>,
 }
 
 impl<'a> DirectoryConfig<'a> {
@@ -69,6 +72,9 @@ impl Default for DirectoryConfig<'_> {
             truncation_symbol: "",
             home_symbol: "~",
             use_os_path_sep: true,
+            symbol: "",
+            symbols: IndexMap::new(),
+            project_symbols: IndexMap::new(),
         }
     }
 }
