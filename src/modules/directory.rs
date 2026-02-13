@@ -83,6 +83,10 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
         }
     };
 
+    // Save the pre-truncation path for symbol matching (symbols should match
+    // against the full logical path, not the truncated display path)
+    let full_dir_string = dir_string.clone();
+
     // Truncate the dir string to the maximum number of path components
     let dir_string =
         if let Some(truncated) = truncate(&dir_string, config.truncation_length as usize) {
@@ -138,7 +142,7 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
 
     // Resolve the directory symbol using the 3-layer priority:
     // 1. project_symbols (file detection), 2. symbols (path prefix match), 3. symbol (default)
-    let symbol = resolve_directory_symbol(context, &dir_string, &config);
+    let symbol = resolve_directory_symbol(context, &full_dir_string, &config);
 
     let display_format = if path_vec[0].is_empty() && path_vec[1].is_empty() {
         config.format
@@ -2140,6 +2144,37 @@ mod tests {
 
         assert_eq!(expected, actual);
         tmp_dir.close()
+    }
+
+    #[test]
+    fn directory_symbols_match_with_truncation() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/deep/nested/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+
+        let actual = renderer
+            .path(&dir)
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 2
+
+                [directory.symbols]
+                "~/workspace" = "W:"
+            })
+            .collect();
+        // Symbol should match against full path "~/workspace/deep/nested/project"
+        // even though displayed path is truncated to "nested/project"
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("W:nested/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
     }
 
     #[test]
