@@ -142,7 +142,7 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
 
     // Resolve the directory symbol using the 3-layer priority:
     // 1. project_symbols (file detection), 2. symbols (path prefix match), 3. symbol (default)
-    let symbol = resolve_directory_symbol(context, &full_dir_string, &config);
+    let symbol = resolve_directory_symbol(context, &full_dir_string, &config, &home_dir);
 
     let display_format = if path_vec[0].is_empty() && path_vec[1].is_empty() {
         config.format
@@ -214,12 +214,14 @@ fn remove_extended_path_prefix(path: String) -> String {
 /// 1. **Project detection** — if the current directory contains a marker file listed in
 ///    `project_symbols`, return its symbol.
 /// 2. **Path prefix match** — match the display path against entries in `symbols`;
-///    the longest matching prefix wins.
+///    the longest matching prefix wins. Patterns using the absolute home path
+///    (e.g. `/Users/nacho`) are normalized to `home_symbol` (e.g. `~`) before matching.
 /// 3. **Default** — fall back to `config.symbol`.
 fn resolve_directory_symbol<'a>(
     context: &'a Context,
     dir_string: &str,
     config: &'a DirectoryConfig,
+    home_dir: &Path,
 ) -> &'a str {
     // Layer 1: project detection (highest priority)
     if !config.project_symbols.is_empty()
@@ -233,14 +235,26 @@ fn resolve_directory_symbol<'a>(
     }
 
     // Layer 2: path prefix match (longest wins)
-    if !config.symbols.is_empty()
-        && let Some((_, symbol)) = config
+    if !config.symbols.is_empty() {
+        let home_str = home_dir.to_string_lossy();
+        if let Some((_, symbol)) = config
             .symbols
             .iter()
-            .filter(|(pattern, _)| dir_string.starts_with(pattern.as_str()))
-            .max_by_key(|(pattern, _)| pattern.len())
-    {
-        return symbol;
+            .filter_map(|(pattern, symbol)| {
+                // Normalize: accept both "/Users/nacho/..." and "~/..."
+                let normalized = if let Some(rest) = pattern.strip_prefix(home_str.as_ref()) {
+                    format!("{}{rest}", config.home_symbol)
+                } else {
+                    pattern.clone()
+                };
+                dir_string
+                    .starts_with(&normalized)
+                    .then_some((normalized.len(), symbol))
+            })
+            .max_by_key(|(len, _)| *len)
+        {
+            return symbol;
+        }
     }
 
     // Layer 3: default
@@ -2171,6 +2185,47 @@ mod tests {
             Color::Cyan
                 .bold()
                 .paint(convert_path_sep("W:nested/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_symbols_match_absolute_home_path() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("workspace/project");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+        let home_abs = dunce::canonicalize(home.path())?;
+        let home_str = home_abs.to_string_lossy().to_string();
+
+        // Build config with absolute home path in symbols
+        let mut symbols = toml::Table::new();
+        symbols.insert(home_str.clone(), toml::Value::String("H:".into()));
+        symbols.insert(
+            format!("{home_str}/workspace"),
+            toml::Value::String("W:".into()),
+        );
+
+        let mut dir_config = toml::toml! {
+            [directory]
+            format = "[$symbol$path]($style) "
+            truncation_length = 0
+        };
+        dir_config
+            .get_mut("directory")
+            .unwrap()
+            .as_table_mut()
+            .unwrap()
+            .insert("symbols".to_string(), toml::Value::Table(symbols));
+
+        let actual = renderer.path(&dir).config(dir_config).collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("W:~/workspace/project"))
         ));
 
         assert_eq!(expected, actual);
