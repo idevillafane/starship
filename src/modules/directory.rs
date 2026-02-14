@@ -241,11 +241,17 @@ fn resolve_directory_symbol<'a>(
             .symbols
             .iter()
             .filter_map(|(pattern, symbol)| {
-                // Normalize: accept both "/Users/nacho/..." and "~/..."
-                let normalized = if let Some(rest) = pattern.strip_prefix(home_str.as_ref()) {
-                    format!("{}{rest}", config.home_symbol)
+                // Expand env vars: "$VAULT/notes" -> "/Users/nacho/.../notes"
+                let expanded = if pattern.contains('$') {
+                    expand_env_pattern(context, pattern)
                 } else {
                     pattern.clone()
+                };
+                // Normalize: accept both "/Users/nacho/..." and "~/..."
+                let normalized = if let Some(rest) = expanded.strip_prefix(home_str.as_ref()) {
+                    format!("{}{rest}", config.home_symbol)
+                } else {
+                    expanded
                 };
                 dir_string
                     .starts_with(&normalized)
@@ -259,6 +265,46 @@ fn resolve_directory_symbol<'a>(
 
     // Layer 3: default
     config.symbol
+}
+
+/// Expand environment variables (`$VAR` or `${VAR}`) in a pattern string.
+fn expand_env_pattern(context: &Context, pattern: &str) -> String {
+    let mut result = String::with_capacity(pattern.len());
+    let mut chars = pattern.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '$' {
+            let braced = chars.peek() == Some(&'{');
+            if braced {
+                chars.next();
+            }
+            let var_name: String = chars
+                .by_ref()
+                .take_while(|&ch| {
+                    if braced {
+                        ch != '}'
+                    } else {
+                        ch.is_alphanumeric() || ch == '_'
+                    }
+                })
+                .collect();
+            if let Some(val) = context.get_env(&var_name) {
+                result.push_str(&val);
+            } else {
+                // Keep original if env var not found
+                result.push('$');
+                if braced {
+                    result.push('{');
+                }
+                result.push_str(&var_name);
+                if braced {
+                    result.push('}');
+                }
+            }
+        } else {
+            result.push(c);
+        }
+    }
+    result
 }
 
 fn is_readonly_dir(path: &Path) -> bool {
@@ -2226,6 +2272,37 @@ mod tests {
             Color::Cyan
                 .bold()
                 .paint(convert_path_sep("W:~/workspace/project"))
+        ));
+
+        assert_eq!(expected, actual);
+        home.close()
+    }
+
+    #[test]
+    fn directory_symbols_expand_env_vars() -> io::Result<()> {
+        let (renderer, home) = ModuleRenderer::new_with_home("directory")?;
+        let dir = home.path().join("vault/notes");
+        fs::create_dir_all(&dir)?;
+        let dir = dunce::canonicalize(&dir)?;
+        let vault_abs = dunce::canonicalize(home.path().join("vault"))?;
+
+        let actual = renderer
+            .path(&dir)
+            .env("MY_VAULT", vault_abs.to_string_lossy().as_ref())
+            .config(toml::toml! {
+                [directory]
+                format = "[$symbol$path]($style) "
+                truncation_length = 0
+
+                [directory.symbols]
+                "$MY_VAULT" = "V:"
+            })
+            .collect();
+        let expected = Some(format!(
+            "{} ",
+            Color::Cyan
+                .bold()
+                .paint(convert_path_sep("V:~/vault/notes"))
         ));
 
         assert_eq!(expected, actual);
