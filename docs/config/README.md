@@ -1186,22 +1186,22 @@ it would have been `nixpkgs/pkgs`.
 
 ### Options
 
-| Option                   | Default                                                                                                                      | Description                                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `truncation_length`      | `3`                                                                                                                          | The number of parent folders that the current directory should be truncated to.                            |
-| `truncate_to_repo`       | `true`                                                                                                                       | Whether or not to truncate to the root of the git repo that you're currently in.                           |
-| `format`                 | `'[$path]($style)[$read_only]($read_only_style) '`                                                                           | The format for the module.                                                                                 |
-| `symbol`                 | `''`                                                                                                                         | The symbol used before the current directory path.                                                         |
-| `style`                  | `'bold cyan'`                                                                                                                | The style for the module.                                                                                  |
-| `disabled`               | `false`                                                                                                                      | Disables the `directory` module.                                                                           |
-| `read_only`              | `'🔒'`                                                                                                                       | The symbol indicating current directory is read only.                                                      |
-| `read_only_style`        | `'red'`                                                                                                                      | The style for the read only symbol.                                                                        |
-| `truncation_symbol`      | `''`                                                                                                                         | The symbol to prefix to truncated paths. eg: '…/'                                                          |
-| `before_repo_root_style` |                                                                                                                              | The style for the path segment above the root of the git repo. The default value is equivalent to `style`. |
-| `repo_root_style`        |                                                                                                                              | The style for the root of the git repo. The default value is equivalent to `style`.                        |
-| `repo_root_format`       | `'[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) '` | The format of a git repo when `before_repo_root_style` and `repo_root_style` is defined.                   |
-| `home_symbol`            | `'~'`                                                                                                                        | The symbol indicating home directory.                                                                      |
-| `use_os_path_sep`        | `true`                                                                                                                       | Use the OS specific path separator instead of always using `/` (e.g. `\` on Windows)                       |
+| Option                   | Default                                                                                                                             | Description                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `truncation_length`      | `3`                                                                                                                                 | The number of parent folders that the current directory should be truncated to.                            |
+| `truncate_to_repo`       | `true`                                                                                                                              | Whether or not to truncate to the root of the git repo that you're currently in.                           |
+| `format`                 | `'[$path]($style)[$read_only]($read_only_style) '`                                                                                  | The format for the module.                                                                                 |
+| `symbol`                 | `''`                                                                                                                                | The symbol used before the current directory path.                                                         |
+| `style`                  | `'bold cyan'`                                                                                                                       | The style for the module.                                                                                  |
+| `disabled`               | `false`                                                                                                                             | Disables the `directory` module.                                                                           |
+| `read_only`              | `'🔒'`                                                                                                                              | The symbol indicating current directory is read only.                                                      |
+| `read_only_style`        | `'red'`                                                                                                                             | The style for the read only symbol.                                                                        |
+| `truncation_symbol`      | `''`                                                                                                                                | The symbol to prefix to truncated paths. eg: '…/'                                                          |
+| `before_repo_root_style` |                                                                                                                                     | The style for the path segment above the root of the git repo. The default value is equivalent to `style`. |
+| `repo_root_style`        |                                                                                                                                     | The style for the root of the git repo. The default value is equivalent to `style`.                        |
+| `repo_root_format`       | `'[$symbol$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) '` | The format of a git repo when `before_repo_root_style` and `repo_root_style` is defined.                   |
+| `home_symbol`            | `'~'`                                                                                                                               | The symbol indicating home directory.                                                                      |
+| `use_os_path_sep`        | `true`                                                                                                                              | Use the OS specific path separator instead of always using `/` (e.g. `\` on Windows)                       |
 
 <details>
 <summary>This module has a few advanced configuration options that control how the directory is displayed.</summary>
@@ -1252,10 +1252,14 @@ the components of the path that would normally be truncated are instead displaye
 a single character. For `fish_style_pwd_dir_length = 2`, it would be `/bu/th/ci/on/rock/and/roll`.
 
 `symbol` is used as a default fallback.
-`symbols` matches against the rendered directory path and picks the longest matching prefix.
+`symbols` matches against the full directory path (before truncation) and picks the longest matching prefix.
 `project_symbols` checks for marker files (for example `Cargo.toml`) in the current directory.
 
 The priority is: `project_symbols` > `symbols` > `symbol`.
+
+`symbols` patterns support environment variables: `'$VAULT/notes' = '󰺿 '` expands `$VAULT` at
+runtime. Patterns using an absolute home path (e.g. `/Users/me/Documents`) are automatically
+normalized to `~/Documents` before matching, so both forms work.
 
 </details>
 
@@ -1298,6 +1302,7 @@ truncation_symbol = '…/'
 [directory.symbols]
 '~/Downloads' = ' '
 '~/Documents' = '󰈙 '
+'$VAULT' = '󰺿 ' # environment variables are expanded at runtime
 
 [directory.project_symbols]
 'Cargo.toml' = '󱘗 '

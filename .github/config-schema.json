@@ -1,3 +1,6 @@
+   Compiling starship v1.24.2 (/Users/nacho/Developer/starship)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.64s
+     Running `target/debug/starship config-schema`
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "FullConfig",
@@ -371,7 +374,7 @@
         "fish_style_pwd_dir_length": 0,
         "use_logical_path": true,
         "format": "[$path]($style)[$read_only]($read_only_style) ",
-        "repo_root_format": "[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) ",
+        "repo_root_format": "[$symbol$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) ",
         "style": "cyan bold",
         "repo_root_style": null,
         "before_repo_root_style": null,
@@ -2704,7 +2707,7 @@
         },
         "repo_root_format": {
           "type": "string",
-          "default": "[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) "
+          "default": "[$symbol$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) "
         },
         "style": {
           "type": "string",

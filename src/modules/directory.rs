@@ -83,9 +83,11 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
         }
     };
 
-    // Save the pre-truncation path for symbol matching (symbols should match
-    // against the full logical path, not the truncated display path)
-    let full_dir_string = dir_string.clone();
+    // Save the home-contracted path for symbol matching (symbols should match
+    // against the full logical path with ~ prefix, not the repo-contracted or
+    // truncated display path)
+    let full_dir_string =
+        contract_path(display_dir, &home_dir, config.home_symbol).to_string();
 
     // Truncate the dir string to the maximum number of path components
     let dir_string =

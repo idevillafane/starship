@@ -62,7 +62,7 @@ impl Default for DirectoryConfig<'_> {
             use_logical_path: true,
             substitutions: Either::First(vec![]),
             format: "[$path]($style)[$read_only]($read_only_style) ",
-            repo_root_format: "[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) ",
+            repo_root_format: "[$symbol$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) ",
             style: "cyan bold",
             repo_root_style: None,
             before_repo_root_style: None,
