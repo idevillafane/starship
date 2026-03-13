@@ -1,5 +1,5 @@
    Compiling starship v1.24.2 (/Users/nacho/Developer/starship)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.64s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.24s
      Running `target/debug/starship config-schema`
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -660,17 +660,17 @@
       "$ref": "#/$defs/GitRemoteConfig",
       "default": {
         "format": "on [$symbol]($style)",
-        "symbol": "󰊢 ",
-        "no_remote_symbol": " ",
+        "symbol": "remote ",
+        "no_remote_symbol": "",
         "style": "bold dimmed white",
         "disabled": true,
         "providers": {
-          "github.com": " ",
-          "gitlab.com": "󰮠 ",
-          "bitbucket.org": "󰂨 ",
-          "codeberg.org": "󰣠 ",
-          "sr.ht": " ",
-          "dev.azure.com": "󰿕 "
+          "github.com": "gh ",
+          "gitlab.com": "gl ",
+          "bitbucket.org": "bb ",
+          "codeberg.org": "cb ",
+          "sr.ht": "srht ",
+          "dev.azure.com": "az "
         }
       }
     },
@@ -3577,11 +3577,11 @@
         },
         "symbol": {
           "type": "string",
-          "default": "󰊢 "
+          "default": "remote "
         },
         "no_remote_symbol": {
           "type": "string",
-          "default": " "
+          "default": ""
         },
         "style": {
           "type": "string",
@@ -3597,12 +3597,12 @@
             "type": "string"
           },
           "default": {
-            "github.com": " ",
-            "gitlab.com": "󰮠 ",
-            "bitbucket.org": "󰂨 ",
-            "codeberg.org": "󰣠 ",
-            "sr.ht": " ",
-            "dev.azure.com": "󰿕 "
+            "github.com": "gh ",
+            "gitlab.com": "gl ",
+            "bitbucket.org": "bb ",
+            "codeberg.org": "cb ",
+            "sr.ht": "srht ",
+            "dev.azure.com": "az "
           }
         }
       },

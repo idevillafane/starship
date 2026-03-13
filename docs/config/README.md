@@ -2097,28 +2097,28 @@ When inside a git repo with no remote configured, a fallback symbol is shown.
 | Option             | Default                  | Description                                                                                                        |
 | ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `format`           | `'on [$symbol]($style)'` | The format for the module.                                                                                         |
-| `symbol`           | `'\u{f02a2} '`           | The default symbol shown when the remote provider is not matched.                                                  |
-| `no_remote_symbol` | `'\u{f1d3} '`            | The symbol shown when the repo has no remote configured.                                                           |
+| `symbol`           | `'remote '`              | The default symbol shown when the remote provider is not matched.                                                  |
+| `no_remote_symbol` | `''`                     | The symbol shown when the repo has no remote configured. Empty string hides the module.                            |
 | `style`            | `'bold dimmed white'`    | The style for the module.                                                                                          |
 | `disabled`         | `true`                   | Disables the `git_remote` module.                                                                                  |
 | `providers`        | See below                | A map of domain substrings to symbols. If the remote URL contains the key, the corresponding symbol will be shown. |
 
 #### Default providers
 
-| Domain          | Symbol      |
-| --------------- | ----------- |
-| `github.com`    | `\u{eb00}`  |
-| `gitlab.com`    | `\u{f0ba0}` |
-| `bitbucket.org` | `\u{f00a8}` |
-| `codeberg.org`  | `\u{f08e0}` |
-| `sr.ht`         | `\u{f4aa}`  |
-| `dev.azure.com` | `\u{f0fd5}` |
+| Domain          | Symbol  |
+| --------------- | ------- |
+| `github.com`    | `gh `   |
+| `gitlab.com`    | `gl `   |
+| `bitbucket.org` | `bb `   |
+| `codeberg.org`  | `cb `   |
+| `sr.ht`         | `srht ` |
+| `dev.azure.com` | `az `   |
 
 ### Variables
 
 | Variable    | Example                            | Description                                                  |
 | ----------- | ---------------------------------- | ------------------------------------------------------------ |
-| symbol      | `\u{eb00}`                         | The matched provider symbol, `symbol`, or `no_remote_symbol` |
+| symbol      | `gh `                              | The matched provider symbol, `symbol`, or `no_remote_symbol` |
 | url         | `https://github.com/user/repo.git` | The remote URL (empty if no remote)                          |
 | remote_name | `origin`                           | The remote name (empty if no remote)                         |
 | style\*     |                                    | Mirrors the value of option `style`                          |
@@ -2135,8 +2135,8 @@ disabled = false
 format = '[$symbol]($style)'
 
 [git_remote.providers]
-"github.com" = "\u{eb00} "
-"gitlab.com" = "\u{f0ba0} "
+"github.com" = "gh "
+"gitlab.com" = "gl "
 "my-company-git.com" = "🏢 "
 ```
 

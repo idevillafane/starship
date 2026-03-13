@@ -159,7 +159,7 @@ mod tests {
                 .path(repo_dir.path())
                 .collect();
 
-            assert_eq!(Some("\u{f1d3} ".to_string()), actual);
+            assert_eq!(None, actual);
             repo_dir.close()?;
         }
         Ok(())
@@ -180,7 +180,7 @@ mod tests {
                 .path(repo_dir.path())
                 .collect();
 
-            assert_eq!(Some("\u{eb00} ".to_string()), actual);
+            assert_eq!(Some("gh ".to_string()), actual);
             repo_dir.close()?;
         }
         Ok(())
@@ -201,7 +201,7 @@ mod tests {
                 .path(repo_dir.path())
                 .collect();
 
-            assert_eq!(Some("\u{f0ba0} ".to_string()), actual);
+            assert_eq!(Some("gl ".to_string()), actual);
             repo_dir.close()?;
         }
         Ok(())
@@ -222,7 +222,7 @@ mod tests {
                 .path(repo_dir.path())
                 .collect();
 
-            assert_eq!(Some("\u{f00a8} ".to_string()), actual);
+            assert_eq!(Some("bb ".to_string()), actual);
             repo_dir.close()?;
         }
         Ok(())
@@ -246,7 +246,7 @@ mod tests {
                 .path(repo_dir.path())
                 .collect();
 
-            assert_eq!(Some("\u{f02a2} ".to_string()), actual);
+            assert_eq!(Some("remote ".to_string()), actual);
             repo_dir.close()?;
         }
         Ok(())

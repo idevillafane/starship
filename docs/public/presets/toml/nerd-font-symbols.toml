@@ -75,6 +75,18 @@ symbol = " "
 [git_commit]
 tag_symbol = '  '
 
+[git_remote]
+symbol = "󰊢 "
+no_remote_symbol = " "
+
+[git_remote.providers]
+"github.com" = " "
+"gitlab.com" = "󰮠 "
+"bitbucket.org" = "󰂨 "
+"codeberg.org" = "󰣠 "
+"sr.ht" = " "
+"dev.azure.com" = "󰿕 "
+
 [golang]
 symbol = " "
 
